@@ -68,11 +68,12 @@ class ScreenRun_ListView(LoginRequiredMixin, Filtered_ListView):
 def ScreenRun_CreateView(req):
     '''
     View to Create new ScreenRun foreignkey: Dictionary. 
-    '''  
+    '''
     kwargs={}
     kwargs['user']=req.user
     message={'status':'new','text':''}
 
+    #print(f" [ScreenRun_CreateView] {req.method} {req.POST}")
     form=ScreenRun_CreateForm()
     
     #print(f" [ScreenRun_CreateView] {req.method} {req.POST}")
@@ -95,7 +96,7 @@ def ScreenRun_CreateView(req):
                     return render(req, 'modal/createModel_partial_modal.html', {'form':form, 'message':message, 'create_url':'screenrun_create'})
                     #return redirect(req.META['HTTP_REFERER'])                 
         else:
-            print(form)
+            #print(form)
             messages.warning(req, form.errors)
             message={'status':'new','text':f'Input Error','html':form.errors}
             return render(req, 'modal/createModel_partial_modal.html', {'form':form, 'message':message, 'create_url':'screenrun_create'})

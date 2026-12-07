@@ -16,9 +16,8 @@ urlpatterns = [
     # Project 
     # path('project_card', Project_CardView.as_view(), name="project_card"),
     path('project/list', Project_ListView.as_view(), name="project_list"),
-    path('project/<str:pk>', Project_DetailView, name="project_detail"),
-    #path('Project/create', Project_CreateMinimalView, name="project_create"),
     path('project/create', Project_CreateView, name="project_create"),
+    #path('Project/create', Project_CreateMinimalView, name="project_create"),
     path('project/update/<str:pk>', Project_UpdateView, name="project_update"),
     #path('deleteProject/<str:pk>', Project_RemoveView.as_view(), name="project_delete"),
     path('project/report/<str:pk>', Project_ReportView, name="project_report"),
@@ -28,6 +27,7 @@ urlpatterns = [
     path('project/add_projectinfo/<str:pk>', Add_ProjectInfo_ProcessView.as_view(), name="add_projectinfo"),
     path('project/generate_stockprep/<str:pk>', Project_StockPrepView, name="generate_stockprep"),
     path('project/load_stockprep/<str:pk>', Load_StockPrep_ProcessView.as_view(), name='load_stockprep'),
+    path('project/<str:pk>', Project_DetailView, name="project_detail"),
 
     # ABase Compound
     path('abase/list', ABase_ListView.as_view(), name="abase_list"),
