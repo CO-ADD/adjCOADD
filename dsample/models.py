@@ -3,6 +3,7 @@ from django.db import models
 from model_utils import Choices
 from sequences import Sequence
 from django.core.validators import RegexValidator
+from django_rdkit import models
 
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GistIndex
@@ -634,7 +635,7 @@ class COADD_Compound(AuditModel):
     std_mf = models.CharField(max_length=100, blank=True, verbose_name = "Std Total MF")
 
     # CO-ADD - Strcuture Search and Fingerprints 
-    smol = models.MolField(verbose_name = "MOL")	
+    smol = models.MolField(null=True, blank=True, verbose_name = "MOL")	
     tfp2 = models.BfpField(null=True,blank=True,verbose_name = "Topological-Torsion FP")	
     ffp2 = models.BfpField(null=True,blank=True,verbose_name = "Feature Morgan FP (FCFP)")
     mfp2 = models.BfpField(null=True,blank=True,verbose_name = "Morgan FP (ECFP)")
@@ -668,19 +669,19 @@ class COADD_Compound(AuditModel):
             models.Index(name="coadd_ssalt_idx", fields=['std_salt']),
             models.Index(name="coadd_smetal_idx", fields=['std_metal']),
             models.Index(name="coadd_pst_idx", fields=['pub_status']),   
-            GistIndex(name="cstruct_smol_idx",fields=['smol']),
-            GistIndex(name="cstruct_ffp2_idx",fields=['ffp2']),
-            GistIndex(name="cstruct_mfp2_idx",fields=['mfp2']),
-            GistIndex(name="cstruct_tfp2_idx",fields=['tfp2'])
+            GistIndex(name="coadd_smol_idx",fields=['smol']),
+            GistIndex(name="coadd_ffp2_idx",fields=['ffp2']),
+            GistIndex(name="coadd_mfp2_idx",fields=['mfp2']),
+            GistIndex(name="coadd_tfp2_idx",fields=['tfp2'])
         ]
         triggers = [pgtrigger.Trigger(
                         name= "trigfunc_coaddcompound_biu",
                         operation = pgtrigger.Insert | pgtrigger.Update,
                         when = pgtrigger.Before,
                         func = """
-                                New.mfp2 := morganbv_fp(NEW.sMol);
-                                New.ffp2 := featmorganbv_fp(NEW.sMol);
-                                New.tfp2 := torsionbv_fp(NEW.sMol);
+                                New.mfp2 := morganbv_fp(NEW.smol);
+                                New.ffp2 := featmorganbv_fp(NEW.smol);
+                                New.tfp2 := torsionbv_fp(NEW.smol);
                                 RETURN NEW;
                             """
                             )
@@ -790,7 +791,7 @@ class ABase_Compound(AuditModel):
     reg_mw = models.DecimalField(max_digits=12, decimal_places=3, default=0, verbose_name = "Reg MW")
     reg_mf = models.CharField(max_length=100, blank=True, verbose_name = "Reg MF")
 
-    rmol = models.MolField(verbose_name = "MOL")	
+    rmol = models.MolField(null=True, blank=True, verbose_name = "MOL")	
     tfp2 = models.BfpField(null=True,blank=True,verbose_name = "Topological-Torsion FP")	
     ffp2 = models.BfpField(null=True,blank=True,verbose_name = "Feature Morgan FP (FCFP)")
     mfp2 = models.BfpField(null=True,blank=True,verbose_name = "Morgan FP (ECFP)")
@@ -808,10 +809,10 @@ class ABase_Compound(AuditModel):
             models.Index(name="abcmp_name_idx", fields=['compound_name']),
             models.Index(name="abcmp_code_idx", fields=['compound_code']),
             models.Index(name="abcmp_sid_idx", fields=['structure_id']),
-            GistIndex(name="cstruct_smol_idx",fields=['reg_smiles']),
-            GistIndex(name="cstruct_ffp2_idx",fields=['ffp2']),
-            GistIndex(name="cstruct_mfp2_idx",fields=['mfp2']),
-            GistIndex(name="cstruct_tfp2_idx",fields=['tfp2'])
+            GistIndex(name="abcmp_rmol_idx",fields=['rmol']),
+            GistIndex(name="abcmp_ffp2_idx",fields=['ffp2']),
+            GistIndex(name="abcmp_mfp2_idx",fields=['mfp2']),
+            GistIndex(name="abcmp_tfp2_idx",fields=['tfp2'])
         ]
         triggers = [pgtrigger.Trigger(
                         name= "trigfunc_abasecompound_biu",
