@@ -6,7 +6,11 @@ from django.forms import ModelForm
 from django.shortcuts import get_object_or_404
 from django.forms.widgets import HiddenInput
 from django.contrib.postgres.forms import SimpleArrayField, SplitArrayField
+from django.db.models import Value
 from django_filters import DateRangeFilter, CharFilter, ModelChoiceFilter, ChoiceFilter, MultipleChoiceFilter, IsoDateTimeFilter, DateFromToRangeFilter, DateFilter
+
+from django_rdkit.models import MORGANBV_FP, MOL_FROM_SMARTS
+from django_rdkit.config import config
 
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Submit
@@ -159,6 +163,13 @@ class ABase_Filter(BaseStatus_Filter):
     structure_type = CharFilter(field_name='structure_type', lookup_expr='icontains')
     structure_metal = CharFilter(field_name='structure_metal', lookup_expr='icontains')
 
+    # Chemical structure search (exact / substructure / similarity).
+    # Populated by the Ketcher structure-search modal; hidden from the sidebar
+    # form. `smiles` carries the query for exact/similarity, `smarts` the
+    # SMARTS query for substructure.
+    smiles = CharFilter(method='filter_structure', widget=forms.HiddenInput(), label='Structure')
+    smarts = CharFilter(method='filter_structure', widget=forms.HiddenInput(), label='Structure Query')
+
     # Filter ABase_Compounds where any related ABase_Compound_Batch matches.
     chemist = ChoiceFilter(method='filter_batch_chemist', choices=[], label='Chemist')
     supplier = CharFilter(method='filter_batch_supplier', label='Supplier')
@@ -188,10 +199,32 @@ class ABase_Filter(BaseStatus_Filter):
         compound_ids = ABase_Compound_Batch.objects.filter(labbook_no__icontains=value).values('compound_id')
         return queryset.filter(compound_id__in=compound_ids)
 
+    def filter_structure(self, queryset, name, value):
+        """Filter by chemical structure via the RDKit MolField/BfpField."""
+        if not value:
+            return queryset
+        search_type = (self.data.get('search_type') or 'substructure').lower()
+
+        if search_type == 'substructure':
+            # value is the SMARTS query from Ketcher (rdkit mol_from_smarts).
+            return queryset.filter(rmol__hassubstruct=MOL_FROM_SMARTS(Value(value)))
+
+        if search_type == 'exact':
+            return queryset.filter(rmol__exact=value)
+
+        # similarity: threshold-filtered Tanimoto search against mfp2
+        try:
+            similarity = float(self.data.get('similarity') or 0.9)
+        except (TypeError, ValueError):
+            similarity = 0.9
+        config.tanimoto_threshold = max(0.0, min(1.0, similarity))
+        fp = MORGANBV_FP(Value(value))
+        return queryset.filter(mfp2__tanimoto=fp)
+
     class Meta:
         model = ABase_Compound
         fields = ['compound_id', 'compound_code', 'compound_name',
-                  'reg_mf', 'structure_type', 'structure_metal']
+                  'reg_mf', 'structure_type', 'structure_metal', 'smiles', 'smarts']
 
 #=================================================================================================
 # COADD Compound

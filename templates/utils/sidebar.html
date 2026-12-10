@@ -62,7 +62,7 @@
             <input id="smiles_input" type="text" name="substructure" class="not-visible" aria-label="smiles">
             <hr>
             {%for field in filter.form%}
-            {% if field.name != 'Search_all_fields' %}
+            {% if field.name != 'Search_all_fields' and not field.is_hidden %}
             <button id="btn_{{field.name|safe}}"
                 class="collapsed accordion-button text-start bg-transparent border-bottom" type="button"
                 data-bs-toggle="collapse" data-bs-target="#{{field.name|safe}}" aria-expanded="false"

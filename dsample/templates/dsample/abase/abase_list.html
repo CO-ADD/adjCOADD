@@ -13,6 +13,11 @@
       <a href="{% url list_url %}" class="btn btn-sm" data-bs-toggle="tooltip" data-bs-placement="right" title="Table View">
         <i class="fa-solid fa-table-list fs-5"></i>
       </a>
+
+      <a href="#" class="btn btn-sm" data-bs-toggle="modal" data-bs-target="#structureSearchModal"
+         data-bs-placement="right" title="Structure Search">
+        <i class="bi bi-hexagon fs-5"></i>
+      </a>
     </div>
   </div>
 
@@ -43,4 +48,12 @@
     </div>
   </div>
 </div>
+
+<!-- Structure search modal (Ketcher) -->
+<div id="structureSearchModal" class="modal fade" tabindex="-1" aria-hidden="true"></div>
+{% include 'utils/structure_search.html' with list_url='abase_list' %}
+
+{% load static %}
+<link rel="stylesheet" type="text/css" href="{% static 'js/ketcher3/style.css' %}" />
+<script type="module" src="{% static 'js/ketcher3/ketcher.bundle.js' %}"></script>
 {% endblock %}

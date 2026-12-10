@@ -1,0 +1,124 @@
+<div class="modal-dialog modal-fullscreen">
+  <div class="modal-content">
+    <div class="modal-header py-2">
+      <h5 class="modal-title">
+        <i class="bi bi-hexagon me-2"></i>{{ title|default:"Structure Search" }}
+      </h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+
+    <div class="modal-body p-0 d-flex flex-column" style="overflow: hidden;">
+      <!-- Toolbar -->
+      <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+        <label class="form-label mb-0 small text-nowrap" for="structure-search-type">Search</label>
+        <select id="structure-search-type" class="form-select form-select-sm" style="width: auto;">
+          <option value="substructure" selected>Substructure (SMARTS)</option>
+          <option value="exact">Exact</option>
+          <option value="similarity">Similarity</option>
+        </select>
+
+        <span id="similarity-threshold-wrap" class="d-flex align-items-center gap-2 not-visible">
+          <label class="form-label mb-0 small text-nowrap" for="structure-similarity">Threshold</label>
+          <input id="structure-similarity" type="number" min="0" max="1" step="0.01" value="0.9"
+                 class="form-control form-control-sm" style="width: 5em;" />
+        </span>
+
+        <button id="structure-search-check" type="button" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-repeat me-1"></i>Load Query
+        </button>
+        <span id="structure-search-status" class="small ms-2"></span>
+      </div>
+
+      <!-- Ketcher editor -->
+      <input type="text" id="mol" value="" hidden />
+      <div id="root" class="flex-grow-1 w-100"></div>
+
+      <!-- Footer -->
+      <div class="d-flex justify-content-end gap-2 px-3 py-2 border-top">
+        <button id="structure-search-submit" type="button" class="btn btn-sm btn-success">
+          <i class="bi bi-search me-1"></i>Search
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #structureSearchModal #root {
+    height: calc(100vh - 170px);
+    width: 100%;
+  }
+
+  .MuiPaper-root.ketcher-dialog {
+    align-self: center;
+    z-index: 2000;
+    max-height: calc(100vh - 4rem);
+    max-width: calc(100vw - 4rem);
+  }
+</style>
+
+<script>
+  (function () {
+    var listUrl = "{% url list_url %}";
+
+    function setStatus(text, ok) {
+      var el = document.getElementById('structure-search-status');
+      el.textContent = text || '';
+      el.className = 'small ms-2 ' + (ok === true ? 'text-success' : (ok === false ? 'text-danger' : 'text-muted'));
+    }
+
+    function ketcherAvailable() {
+      return window.ketcher && window.ketcher.getSmiles && window.ketcher.getSmarts;
+    }
+
+    function getQuery(cb) {
+      var searchType = document.getElementById('structure-search-type').value;
+      if (!ketcherAvailable()) { setStatus('Structure editor is not ready yet.', false); return; }
+      if (searchType === 'substructure') {
+        window.ketcher.getSmarts().then(function (smarts) { cb('smarts', smarts); });
+      } else {
+        window.ketcher.getSmiles().then(function (smiles) { cb('smiles', smiles); });
+      }
+    }
+
+    function showQuery() {
+      getQuery(function (key, value) {
+        if (!value) { setStatus('Draw a structure first.', false); return; }
+        setStatus(key + ': ' + value, true);
+      });
+    }
+
+    function doSearch() {
+      var searchType = document.getElementById('structure-search-type').value;
+      var similarity = document.getElementById('structure-similarity').value || '0.9';
+      getQuery(function (key, value) {
+        if (!value) { setStatus('Draw a structure first.', false); return; }
+        var url = listUrl + '?' + key + '=' + encodeURIComponent(value)
+                + '&search_type=' + encodeURIComponent(searchType);
+        if (searchType === 'similarity') {
+          url += '&similarity=' + encodeURIComponent(similarity);
+        }
+        $('#structureSearchModal').modal('hide');
+        window.location.assign(url);
+      });
+    }
+
+    // Show/hide the similarity threshold when the search type changes.
+    var typeSelect = document.getElementById('structure-search-type');
+    function toggleThreshold() {
+      var isSim = typeSelect.value === 'similarity';
+      document.getElementById('similarity-threshold-wrap').classList.toggle('not-visible', !isSim);
+    }
+    typeSelect.addEventListener('change', toggleThreshold);
+    toggleThreshold();
+
+    document.getElementById('structure-search-check').addEventListener('click', showQuery);
+    document.getElementById('structure-search-submit').addEventListener('click', doSearch);
+
+    // Mount Ketcher when the modal is shown (bundle loaded once on the page).
+    document.getElementById('structureSearchModal').addEventListener('shown.bs.modal', function () {
+      if (window.initKetcher) { window.initKetcher(); }
+    });
+  })();
+</script>
