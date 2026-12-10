@@ -27,14 +27,19 @@ from dplate.models import MasterWell
 
 # -----------------------------------------------------------------
 def smarts_substruct_expr(smarts):
-    """Return a SQL expression calling PostgreSQL ``mol_from_smarts``.
+    """Return a SQL expression calling PostgreSQL ``qmol_from_smarts``.
 
-    Used instead of ``django_rdkit``'s ``MOL_FROM_SMARTS``, whose custom
-    ``ConstructorFunc.as_sql()`` returns a list of params - incompatible with
-    Django 5/6 where ``as_sql()`` params are tuples ("can only concatenate
-    tuple (not list) to tuple").
+    Recent RDKit cartridges (>= 0.7x) removed ``mol_from_smarts`` and expose
+    the SMARTS query-mol constructor as ``qmol_from_smarts(cstring)``, which
+    feeds the ``mol @> qmol`` substructure operator.
+
+    A plain Django ``Func`` is used instead of ``django_rdkit``'s
+    ``MOL_FROM_SMARTS`` for two reasons:
+      * its ``ConstructorFunc.as_sql()`` returns a list of params, which is
+        incompatible with Django 5/6 (tuple params);
+      * it emits the removed ``mol_from_smarts`` function name.
     """
-    return Func(Value(smarts), function='mol_from_smarts',
+    return Func(Value(smarts), function='qmol_from_smarts',
                 template='%(function)s(cstring(%(expressions)s))')
 
 
