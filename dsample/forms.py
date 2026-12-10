@@ -6,10 +6,10 @@ from django.forms import ModelForm
 from django.shortcuts import get_object_or_404
 from django.forms.widgets import HiddenInput
 from django.contrib.postgres.forms import SimpleArrayField, SplitArrayField
-from django.db.models import Value
+from django.db.models import Value, Func
 from django_filters import DateRangeFilter, CharFilter, ModelChoiceFilter, ChoiceFilter, MultipleChoiceFilter, IsoDateTimeFilter, DateFromToRangeFilter, DateFilter
 
-from django_rdkit.models import MORGANBV_FP, MOL_FROM_SMARTS
+from django_rdkit.models import MORGANBV_FP
 from django_rdkit.config import config
 
 from crispy_forms.helper import FormHelper
@@ -23,6 +23,20 @@ from applib.django.base.filters import BaseStatus_Filter, TrigramFilter
 #dSample
 from dsample.models import  Project, ABase_Compound, COADD_Compound, ABase_Compound_Batch
 from dplate.models import MasterWell
+
+
+# -----------------------------------------------------------------
+def smarts_substruct_expr(smarts):
+    """Return a SQL expression calling PostgreSQL ``mol_from_smarts``.
+
+    Used instead of ``django_rdkit``'s ``MOL_FROM_SMARTS``, whose custom
+    ``ConstructorFunc.as_sql()`` returns a list of params - incompatible with
+    Django 5/6 where ``as_sql()`` params are tuples ("can only concatenate
+    tuple (not list) to tuple").
+    """
+    return Func(Value(smarts), function='mol_from_smarts',
+                template='%(function)s(cstring(%(expressions)s))')
+
 
 #=================================================================================================
 # Project
@@ -207,7 +221,7 @@ class ABase_Filter(BaseStatus_Filter):
 
         if search_type == 'substructure':
             # value is the SMARTS query from Ketcher (rdkit mol_from_smarts).
-            return queryset.filter(rmol__hassubstruct=MOL_FROM_SMARTS(Value(value)))
+            return queryset.filter(rmol__hassubstruct=smarts_substruct_expr(value))
 
         if search_type == 'exact':
             return queryset.filter(rmol__exact=value)
