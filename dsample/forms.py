@@ -12,6 +12,8 @@ from django_filters import DateRangeFilter, CharFilter, ModelChoiceFilter, Choic
 from django_rdkit.models import MORGANBV_FP
 from django_rdkit.config import config
 
+from rdkit import Chem
+
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Submit
 from django_countries.fields import CountryField
@@ -26,20 +28,20 @@ from dplate.models import MasterWell
 
 
 # -----------------------------------------------------------------
-def smarts_substruct_expr(smarts):
-    """Return a SQL expression calling PostgreSQL ``qmol_from_smarts``.
+def qmol_from_ctab_expr(molblock):
+    """Return a SQL expression calling PostgreSQL ``qmol_from_ctab``.
 
-    Recent RDKit cartridges (>= 0.7x) removed ``mol_from_smarts`` and expose
-    the SMARTS query-mol constructor as ``qmol_from_smarts(cstring)``, which
-    feeds the ``mol @> qmol`` substructure operator.
+    Ketcher's SMARTS (``getSmarts()``) encodes aromatic bonds with explicit
+    '-'/'=' bond orders, which RDKit treats as strictly non-aromatic, so
+    aromatic rings never match. ``qmol_from_ctab`` instead parses a molblock
+    and re-aromatizes it (``MolOps::setAromaticity``), yielding a query
+    molecule whose aromatic bonds match both Kekule and aromatic structures.
 
     A plain Django ``Func`` is used instead of ``django_rdkit``'s
-    ``MOL_FROM_SMARTS`` for two reasons:
-      * its ``ConstructorFunc.as_sql()`` returns a list of params, which is
-        incompatible with Django 5/6 (tuple params);
-      * it emits the removed ``mol_from_smarts`` function name.
+    ``QMOL_FROM_CTAB`` (a ``ConstructorFunc``), whose ``as_sql()`` returns a
+    list of params - incompatible with Django 5/6 tuple params.
     """
-    return Func(Value(smarts), function='qmol_from_smarts',
+    return Func(Value(molblock), function='qmol_from_ctab',
                 template='%(function)s(cstring(%(expressions)s))')
 
 
@@ -184,10 +186,9 @@ class ABase_Filter(BaseStatus_Filter):
 
     # Chemical structure search (exact / substructure / similarity).
     # Populated by the Ketcher structure-search modal; hidden from the sidebar
-    # form. `smiles` carries the query for exact/similarity, `smarts` the
-    # SMARTS query for substructure.
+    # form. `smiles` carries the query structure (canonical SMILES) for all
+    # three search modes.
     smiles = CharFilter(method='filter_structure', widget=forms.HiddenInput(), label='Structure')
-    smarts = CharFilter(method='filter_structure', widget=forms.HiddenInput(), label='Structure Query')
 
     # Filter ABase_Compounds where any related ABase_Compound_Batch matches.
     chemist = ChoiceFilter(method='filter_batch_chemist', choices=[], label='Chemist')
@@ -219,17 +220,30 @@ class ABase_Filter(BaseStatus_Filter):
         return queryset.filter(compound_id__in=compound_ids)
 
     def filter_structure(self, queryset, name, value):
-        """Filter by chemical structure via the RDKit MolField/BfpField."""
+        """Filter by chemical structure via the RDKit MolField/BfpField.
+
+        ``value`` is the canonical SMILES drawn in Ketcher. It is parsed and
+        sanitized/aromatized with RDKit before querying:
+          * exact        -> ``rmol @= mol``
+          * substructure -> ``rmol @> qmol_from_ctab(molblock)`` (CTAB, robust
+                            to Ketcher's non-aromatic '-'/'=' bond orders)
+          * similarity   -> ``mfp2 % morganbv_fp(mol)``
+        """
         if not value:
             return queryset
+
         search_type = (self.data.get('search_type') or 'substructure').lower()
 
+        mol = Chem.MolFromSmiles(value)
+        if mol is None:
+            return queryset.none()
+
         if search_type == 'substructure':
-            # value is the SMARTS query from Ketcher (rdkit mol_from_smarts).
-            return queryset.filter(rmol__hassubstruct=smarts_substruct_expr(value))
+            molblock = Chem.MolToMolBlock(mol)
+            return queryset.filter(rmol__hassubstruct=qmol_from_ctab_expr(molblock))
 
         if search_type == 'exact':
-            return queryset.filter(rmol__exact=value)
+            return queryset.filter(rmol__exact=Chem.MolToSmiles(mol))
 
         # similarity: threshold-filtered Tanimoto search against mfp2
         try:
@@ -237,13 +251,13 @@ class ABase_Filter(BaseStatus_Filter):
         except (TypeError, ValueError):
             similarity = 0.9
         config.tanimoto_threshold = max(0.0, min(1.0, similarity))
-        fp = MORGANBV_FP(Value(value))
+        fp = MORGANBV_FP(Value(Chem.MolToSmiles(mol)))
         return queryset.filter(mfp2__tanimoto=fp)
 
     class Meta:
         model = ABase_Compound
         fields = ['compound_id', 'compound_code', 'compound_name',
-                  'reg_mf', 'structure_type', 'structure_metal', 'smiles', 'smarts']
+                  'reg_mf', 'structure_type', 'structure_metal', 'smiles']
 
 #=================================================================================================
 # COADD Compound

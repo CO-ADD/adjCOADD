@@ -12,7 +12,7 @@
       <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
         <label class="form-label mb-0 small text-nowrap" for="structure-search-type">Search</label>
         <select id="structure-search-type" class="form-select form-select-sm" style="width: auto;">
-          <option value="substructure" selected>Substructure (SMARTS)</option>
+          <option value="substructure" selected>Substructure</option>
           <option value="exact">Exact</option>
           <option value="similarity">Similarity</option>
         </select>
@@ -69,17 +69,14 @@
     }
 
     function ketcherAvailable() {
-      return window.ketcher && window.ketcher.getSmiles && window.ketcher.getSmarts;
+      return window.ketcher && window.ketcher.getSmiles;
     }
 
+    // All search modes use SMILES: the server parses/aromatizes it and, for
+    // substructure, builds the query molecule from a molblock (qmol_from_ctab).
     function getQuery(cb) {
-      var searchType = document.getElementById('structure-search-type').value;
       if (!ketcherAvailable()) { setStatus('Structure editor is not ready yet.', false); return; }
-      if (searchType === 'substructure') {
-        window.ketcher.getSmarts().then(function (smarts) { cb('smarts', smarts); });
-      } else {
-        window.ketcher.getSmiles().then(function (smiles) { cb('smiles', smiles); });
-      }
+      window.ketcher.getSmiles().then(function (smiles) { cb('smiles', smiles); });
     }
 
     function showQuery() {
@@ -100,12 +97,10 @@
         if (!value) { setStatus('Draw a structure first.', false); return; }
 
         var smilesEl = document.getElementById('structure-smiles');
-        var smartsEl = document.getElementById('structure-smarts');
 
-        if (smilesEl && smartsEl) {
+        if (smilesEl) {
           document.getElementById('structure-query-display').value = value;
-          smilesEl.value = (key === 'smiles') ? value : '';
-          smartsEl.value = (key === 'smarts') ? value : '';
+          smilesEl.value = value;
           document.getElementById('structure-search-type-input').value = searchType;
           document.getElementById('structure-similarity-input').value = similarity;
           $('#structureSearchModal').modal('hide');

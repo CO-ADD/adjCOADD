@@ -7,7 +7,7 @@
     <span class="d-flex align-items-center gap-1">
       <input id="structure-query-display" type="text" class="form-control form-control-sm" readonly
              placeholder="Draw a structure"
-             value="{% if structure_smarts %}{{ structure_smarts }}{% else %}{{ structure_smiles }}{% endif %}" />
+             value="{{ structure_smiles }}" />
       <button type="button" class="btn btn-sm btn-outline-primary text-nowrap"
               data-bs-toggle="modal" data-bs-target="#structureSearchModal"
               title="Draw structure">
@@ -15,7 +15,6 @@
       </button>
     </span>
     <input type="hidden" id="structure-smiles" name="smiles" value="{{ structure_smiles }}" />
-    <input type="hidden" id="structure-smarts" name="smarts" value="{{ structure_smarts }}" />
     <input type="hidden" id="structure-search-type-input" name="search_type" value="{{ structure_search_type }}" />
     <input type="hidden" id="structure-similarity-input" name="similarity" value="{{ structure_similarity }}" />
   </p>
