@@ -61,6 +61,9 @@
             <label for="smiles_query" class="not-visible">Substructure Query</label>
             <input id="smiles_input" type="text" name="substructure" class="not-visible" aria-label="smiles">
             <hr>
+            {% if structure_search %}
+              {% include 'utils/structure_search_filter.html' %}
+            {% endif %}
             {%for field in filter.form%}
             {% if field.name != 'Search_all_fields' and not field.is_hidden %}
             <button id="btn_{{field.name|safe}}"

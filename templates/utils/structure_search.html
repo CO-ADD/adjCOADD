@@ -36,7 +36,7 @@
       <!-- Footer -->
       <div class="d-flex justify-content-end gap-2 px-3 py-2 border-top">
         <button id="structure-search-submit" type="button" class="btn btn-sm btn-success">
-          <i class="bi bi-search me-1"></i>Search
+          <i class="bi bi-check-lg me-1"></i>Apply
         </button>
         <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
       </div>
@@ -89,11 +89,30 @@
       });
     }
 
-    function doSearch() {
+    // Apply the drawn structure to the sidebar filter form (hidden fields +
+    // visible display). The actual search is triggered by the filter form's
+    // magnifier button, like every other filter.
+    function applyStructure() {
       var searchType = document.getElementById('structure-search-type').value;
       var similarity = document.getElementById('structure-similarity').value || '0.9';
+
       getQuery(function (key, value) {
         if (!value) { setStatus('Draw a structure first.', false); return; }
+
+        var smilesEl = document.getElementById('structure-smiles');
+        var smartsEl = document.getElementById('structure-smarts');
+
+        if (smilesEl && smartsEl) {
+          document.getElementById('structure-query-display').value = value;
+          smilesEl.value = (key === 'smiles') ? value : '';
+          smartsEl.value = (key === 'smarts') ? value : '';
+          document.getElementById('structure-search-type-input').value = searchType;
+          document.getElementById('structure-similarity-input').value = similarity;
+          $('#structureSearchModal').modal('hide');
+          return;
+        }
+
+        // Fallback (no filter-form integration): navigate directly.
         var url = listUrl + '?' + key + '=' + encodeURIComponent(value)
                 + '&search_type=' + encodeURIComponent(searchType);
         if (searchType === 'similarity') {
@@ -114,7 +133,7 @@
     toggleThreshold();
 
     document.getElementById('structure-search-check').addEventListener('click', showQuery);
-    document.getElementById('structure-search-submit').addEventListener('click', doSearch);
+    document.getElementById('structure-search-submit').addEventListener('click', applyStructure);
 
     // Mount Ketcher when the modal is shown (bundle loaded once on the page).
     document.getElementById('structureSearchModal').addEventListener('shown.bs.modal', function () {
