@@ -1,0 +1,27 @@
+
+select c.std_status,
+       count(*) nCmpd,
+       count(c.reg_smiles) FILTER (WHERE c.reg_smiles IS NOT NULL AND c.reg_smiles <> '') nReg_Smiles,
+       count(c.reg_structure) FILTER (WHERE c.reg_structure IS NOT NULL AND c.reg_structure <> '') nReg_Structure,
+       count(c.std_smiles) FILTER (WHERE c.std_smiles IS NOT NULL AND c.std_smiles <> '') nStd_Smiles
+from dsample.coadd_compound c
+group by c.std_status
+
+
+select c.compound_type, c.project_id, 
+       count(*) nCmpd,
+       count(c.reg_smiles) FILTER (WHERE c.reg_smiles IS NOT NULL AND c.reg_smiles <> '') nReg_Smiles,
+       count(c.reg_structure) FILTER (WHERE c.reg_structure IS NOT NULL AND c.reg_structure <> '') nReg_Structure,
+       count(c.std_smiles) FILTER (WHERE c.std_smiles IS NOT NULL AND c.std_smiles <> '') nStd_Smiles
+from dsample.coadd_compound c
+-- where c.compound_type is null
+group by c.compound_type, c.project_id
+order by 2
+
+select c.compound_id, c.project_id, b.cmpbatch_id, b.batch_source , c.reg_smiles, c.std_status, c.std_smiles, c.std_issues 
+from dsample.coadd_compound c
+ left join dsample.cmpbatch b on b.cmpbatch_id =c.cmpbatch_id
+where c.std_status not in ('Empty','Mixture')
+  and b.structure_id is null 
+  and reg_smiles <> ''
+order by c.std_status, c.project_id, c.compound_id

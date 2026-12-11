@@ -10,20 +10,20 @@ from dsample.models import Project, COADD_Compound
 from dchem.models import Chem_Salt
 
 from applib.mol.mol_standardize import SmiStandardizer_DB
-from dchem.utils.reg_coadd_compounds import standardize_coadd, checkissues_coadd, regstructure_coadd
+from applib.mol.reg_coadd_compounds import standardize_coadd, checkissues_coadd, regstructure_coadd
 
 #------------------------------------------------
 class Command(BaseCommand):
     help = "Register COADD Structures"
 
     def add_arguments(self, parser):
-        parser.add_argument("--01_std",action="store_true",default=False)
-        parser.add_argument("--02_chk",action="store_true",default=False)
-        parser.add_argument("--03_upd",action="store_true",default=False)
-        parser.add_argument("--09_reg",action="store_true",default=False)
-        parser.add_argument("--upload",action="store_true",default=False)
-        parser.add_argument("--overwrite",action="store_true",default=False)
-        parser.add_argument("--debug",action="store_true",default=False)
+        parser.add_argument("--01_std",action="store_true",default=False, help="Reg->Std_Smiles")
+        parser.add_argument("--02_chk",action="store_true",default=False, help="Check Reg/Std MW/MF")
+        parser.add_argument("--03_upd",action="store_true",default=False, help="Update Std MW/MF")
+        parser.add_argument("--09_reg",action="store_true",default=False, help="Register Std_Smiles->StructureID")
+        parser.add_argument("--upload",action="store_true",default=False, help="Upload Changes to Database")
+        parser.add_argument("--overwrite",action="store_true",default=False, help="Overwrite Existing Records")
+        parser.add_argument("--debug",action="store_true",default=False, help="Enable Debug Mode")
 
     def handle(self, *args, **options):
         
