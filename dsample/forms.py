@@ -274,6 +274,12 @@ class COADD_Filter(BaseStatus_Filter):
     pub_status = CharFilter(field_name='pub_status', lookup_expr='icontains')
     barcode = CharFilter(method='filter_barcode', label='Barcode')
 
+    # Chemical structure search (exact / substructure / similarity).
+    # Populated by the Ketcher structure-search modal; hidden from the sidebar
+    # form. `smiles` carries the query structure (canonical SMILES) for all
+    # three search modes.
+    smiles = CharFilter(method='filter_structure', widget=forms.HiddenInput(), label='Structure')
+
     def filter_barcode(self, queryset, name, value):
         # Match compounds via their Compound_Batch, using the barcodes
         # assigned to MasterWells that hold that batch.
@@ -282,6 +288,41 @@ class COADD_Filter(BaseStatus_Filter):
         # across the dsample/dplate databases.
         cmpbatch_ids = list(MasterWell.objects.filter(barcode__icontains=value).values_list('cmpbatch_id', flat=True))
         return queryset.filter(cmpbatch_id__in=cmpbatch_ids)
+
+    def filter_structure(self, queryset, name, value):
+        """Filter by chemical structure via the RDKit MolField/BfpField.
+
+        ``value`` is the canonical SMILES drawn in Ketcher. It is parsed and
+        sanitized/aromatized with RDKit before querying:
+          * exact        -> ``smol @= mol``
+          * substructure -> ``smol @> qmol_from_ctab(molblock)`` (CTAB, robust
+                            to Ketcher's non-aromatic '-'/'=' bond orders)
+          * similarity   -> ``mfp2 % morganbv_fp(mol)``
+        """
+        if not value:
+            return queryset
+
+        search_type = (self.data.get('search_type') or 'substructure').lower()
+
+        mol = Chem.MolFromSmiles(value)
+        if mol is None:
+            return queryset.none()
+
+        if search_type == 'substructure':
+            molblock = Chem.MolToMolBlock(mol)
+            return queryset.filter(smol__hassubstruct=qmol_from_ctab_expr(molblock))
+
+        if search_type == 'exact':
+            return queryset.filter(smol__exact=Chem.MolToSmiles(mol))
+
+        # similarity: threshold-filtered Tanimoto search against mfp2
+        try:
+            similarity = float(self.data.get('similarity') or 0.9)
+        except (TypeError, ValueError):
+            similarity = 0.9
+        config.tanimoto_threshold = max(0.0, min(1.0, similarity))
+        fp = MORGANBV_FP(Value(Chem.MolToSmiles(mol)))
+        return queryset.filter(mfp2__tanimoto=fp)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -296,4 +337,4 @@ class COADD_Filter(BaseStatus_Filter):
         model = COADD_Compound
         fields = ['compound_id', 'compound_code', 'compound_name',
                   'std_mf', 'std_structure_type', 'std_metal',
-                  'std_status', 'pub_status', 'barcode']
+                  'std_status', 'pub_status', 'barcode', 'smiles']

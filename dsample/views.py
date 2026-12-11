@@ -550,6 +550,12 @@ class COADD_ListView(LoginRequiredMixin, Filtered_ListView):
         context['model_name'] = self.model_name
         context['view'] = self.request.GET.get('view', 'table')
         context['list_url'] = 'coadd_list'
+
+        # Structure search (Ketcher) integration for the filter sidebar.
+        context['structure_search'] = True
+        context['structure_smiles'] = self.request.GET.get('smiles', '')
+        context['structure_search_type'] = self.request.GET.get('search_type', '')
+        context['structure_similarity'] = self.request.GET.get('similarity', '')
         return context
 
 # -----------------------------------------------------------------

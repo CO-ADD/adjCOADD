@@ -43,4 +43,14 @@
     </div>
   </div>
 </div>
+
+<!-- Structure search modal (Ketcher). The modal-dialog is rendered *inside*
+     the .modal wrapper so Bootstrap shows the dialog (not just the backdrop). -->
+<div id="structureSearchModal" class="modal fade" tabindex="-1" aria-hidden="true">
+  {% include 'utils/structure_search.html' with list_url='coadd_list' %}
+</div>
+
+{% load static %}
+<link rel="stylesheet" type="text/css" href="{% static 'js/ketcher3/style.css' %}" />
+<script type="module" src="{% static 'js/ketcher3/ketcher.bundle.js' %}"></script>
 {% endblock %}
