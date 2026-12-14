@@ -85,8 +85,8 @@ def pivot_sum_sc(SumType,dfSC,CmpBatchLst,StructureID,OutNumbers,
                 NewEntry = True
                 OutNumbers['New'] += 1
 
-        djSum.act_types = row[ ('act_type','get_strList')]
-        djSum.n_actives = row[ ('act_type','get_nAct')]
+        djSum.act_types = row[ ('act_type','agg_get_strList')]
+        djSum.n_actives = row[ ('act_type','agg_get_nAct')]
         djSum.n_assays = row[('mscore','size')]
         #djSum.act_score_ave = row[('act_score','mean')]
 
@@ -131,7 +131,7 @@ def pivot_sum_sc(SumType,dfSC,CmpBatchLst,StructureID,OutNumbers,
                 CmpDict['cc_n_assayids'] += 1
                 if djSum.n_actives > 0:
                     CmpDict['cc_n_actives'] += 1
-            if 'HC50' in row[('result_type','get_strList_unique')]:
+            if 'HC50' in row[('result_type','agg_get_strList_unique')]:
                 CmpDict['hc_n_assayids'] += 1
                 if djSum.n_actives > 0:
                     CmpDict['hc_n_actives'] += 1
