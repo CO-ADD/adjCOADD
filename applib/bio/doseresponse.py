@@ -169,9 +169,9 @@ class DoseResponse():
                         ],                      
                     'HC50': [
                         'cmpbatch_lst','n_cmpbatches','cmpbatch_id',
-                        ['hc50','ic50'],['hc50_unit','ic50_unit'],['pscore','pic50'], 
+                        ['hc50','ic50'],['hc50_unit','ic50_unit'], 
                         ['hc50_quality','ic50_quality'], ['hc50_r2','ic50_fit_r2'], ['hc50_slope','ic50_fit_slope'],
-                        ['act_type','ic50_act'], ['act_score','ic50_act_score'], 
+                        ['act_type','ic50_act'], ['act_score','ic50_act_score'],['pscore','pmic'],
                         ['hc10','mic'],['tox_type','mic_act'], ['tox_score','mic_act_score'],
                         'analysis','n_conc',
                         ['inhibit_max','dmax'], ['inhibit_min','dmin'], ['conc_max','cmax'], ['conc_min','cmin'], 
