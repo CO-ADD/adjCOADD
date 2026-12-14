@@ -322,24 +322,26 @@ def sum_compounds_inhibition(test=0,upload=False,overwrite=False, appuser='J.Zue
 def apply_DR_Std(s):
 # ----------------------------------------------------
     #print(f" {s['dr']} {s['dr_unit']} {s['full_mw']}")
-    if s['full_mw'] > 0 and s['dr_unit'] in ['nM','uM','mM','ng/mL','ug/mL','mg/mL']:
+    _unit = s['dr_unit'].split(COMPOUND_SEP)[0]
+    
+    if s['full_mw'] > 0 and _unit in ['nM','uM','mM','ng/mL','ug/mL','mg/mL']:
         _prefix, _val, _ = split_DR(s['dr'])
 
-        _val_uM,_unit_uM =conv_Conc(_val,s['dr_unit'],'uM',mw=s['full_mw'])
+        _val_uM,_unit_uM =conv_Conc(_val,_unit,'uM',mw=s['full_mw'])
         s['dr_uM'] = format_DR(_prefix,_val_uM)
         s['dr_uM_unit'] = _unit_uM
 
-        _val_ug,_unit_ug =conv_Conc(_val,s['dr_unit'],'ug/mL',mw=s['full_mw'])
+        _val_ug,_unit_ug =conv_Conc(_val,_unit,'ug/mL',mw=s['full_mw'])
         s['dr_ug'] = format_DR(_prefix,_val_ug)
         s['dr_ug_unit'] = _unit_ug
         
         s['dr_unit_valid'] = True
-    elif s['dr_unit'] in ['ng/mL','ug/mL','mg/mL']:
+    elif _unit in ['ng/mL','ug/mL','mg/mL']:
         _prefix, _val, _ = split_DR(s['dr'])
         s['dr_uM'] = ''
         s['dr_uM_unit'] = ''
 
-        _val_ug,_unit_ug =conv_Conc(_val,s['dr_unit'],'ug/mL')
+        _val_ug,_unit_ug =conv_Conc(_val,_unit,'ug/mL')
         s['dr_ug'] = format_DR(_prefix,_val_ug)
         s['dr_ug_unit'] = _unit_ug
         s['dr_unit_valid'] = True
