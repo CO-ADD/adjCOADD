@@ -253,4 +253,18 @@ def if_SimpleName(sName):
 #         if len(fType)>0:
 #             aType.append(l)
 #     return(aType)
+
+# ==========================================================================
+# Mol/SDF function
+# ==========================================================================
     
+def has_nonzero_z(mol: Chem.Mol) -> bool:
+  if mol is None or mol.GetNumConformers() == 0:
+    return False
+  coords = mol.GetConformer().GetPositions()
+  return not np.allclose(coords[:, 2], 0.0)
+
+def has_3d_coords(mol: Chem.Mol) -> bool:
+  if mol is None or mol.GetNumConformers() == 0:
+    return False
+  return mol.GetConformer().Is3D()
