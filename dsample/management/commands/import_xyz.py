@@ -18,7 +18,7 @@ from dchem.models import Chem_Salt
 
 from applib.mol.mol_standardize import SmiStandardizer_DB
 from applib.mol.reg_coadd_compounds import get_Structure_Type_Smiles
-from applib.mol.metal import xyz_to_mol
+from applib.mol.metal_xyz import xyz_to_mol
 from applib.mol.smi import has_nonzero_z, has_3d_coords
 
 #------------------------------------------------

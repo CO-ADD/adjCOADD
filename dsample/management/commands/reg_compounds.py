@@ -40,22 +40,28 @@ class Command(BaseCommand):
         # reg_smiles -> std_smiles
         #----------------------------------------
         if options["01_std"]:
-            validCmpd = COADD_Compound.objects.filter(std_status='Valid')
-            print(f" [RegCompounds] 01Std [{validCmpd.count()} already Valid Structures] ")
-            
             emptyCmpd = COADD_Compound.objects.filter(reg_smiles='')
-            print(f" [RegCompounds] 01Std [{emptyCmpd.count()} no SMILES] ")
+            print(f" [RegCompounds] 01Std - {emptyCmpd.count()} no Reg_Smiles ")
+
+            validCmpd = COADD_Compound.objects.filter(std_status='Valid')
+            print(f" [RegCompounds] 01Std - {validCmpd.count()} already Valid Structures ")
+            
+            emptyCmpd = COADD_Compound.objects.filter(std_status='Changed')
+            print(f" [RegCompounds] 01Std - {emptyCmpd.count()} Changed ")
+
+            # emptyCmpd = COADD_Compound.objects.filter(std_smiles='')
+            # print(f" [RegCompounds] 01Std [{emptyCmpd.count()} no SMILES] ")
 
             qryCmpd = COADD_Compound.objects.all().exclude(std_status='Valid').exclude(reg_smiles='')
             nCmpd = qryCmpd.count()
-            print(f" [RegCompounds] 01Std [{nCmpd} not Validated SMILES] [Upload: {options['upload']} | Overwrite: {options['overwrite']}")
+            print(f" [RegCompounds] 01Std - {nCmpd} not Validated SMILES] [Upload: {options['upload']} | Overwrite: {options['overwrite']}")
             
             # Declare MolStandardizer with Salt/Ion/Solvent definition from Database
             MolStd = SmiStandardizer_DB(chemdb=Chem_Salt) 
             
             outNumbers = {}            
-            for djCmpd in tqdm(qryCmpd.iterator(), total=nCmpd, desc="Processing Compounds"):
-                standardize_coadd(djCmpd,MolStd,outNumbers,upload=options['upload'],overwrite=options['overwrite'])
+            # for djCmpd in tqdm(qryCmpd.iterator(), total=nCmpd, desc="Processing Compounds"):
+            #     standardize_coadd(djCmpd,MolStd,outNumbers,upload=options['upload'],overwrite=options['overwrite'])
                 
             print(f" [RegCompounds] 01Std [{outNumbers}]")
 

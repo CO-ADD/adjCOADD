@@ -40,12 +40,13 @@ AtomType['MetallTrans'] = [
 AtomType['MetalLanAct'] = [
         'La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu',
         'Ac','Th','Pa','U', 'Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr']    
-AtomType['Metall']      = ['Al', 'Ga','Ge', 'In','Sn','Sb', 'Tl','Pb','Bi','Po']
-AtomType['Metalloids']  = ['B','Si','As','Te','At']
+AtomType['Metall']      = ['Al','Ga','In','Sn','Tl','Pb','Bi'] 
+AtomType['Metalloids']  = ['B','Si','Ge','As','Sb','Te','Po']  
 AtomType['Alkali']      = ['Li','Na','K','Rb','Cs','Fr']
 AtomType['AlkaliEarth'] = ['Be','Mg','Ca','Sr','Ba','Ra']
-AtomType['Halogen']     = ['F', 'Cl','Br','I']
-AtomType['Organic']     = ['C','N','O','P','S','Se']
+AtomType['Halogen']     = ['F','Cl','Br','I','At']
+AtomType['Organic']     = ['H','C','N','O','P','S','Se']       
+AtomType['Noble']       = ['He','Ne','Ar','Kr','Xe','Rn']
 #AtomType['Sulphur']     = ['S']
 #AtomType['Selenium']    = ['Se']
 #AtomType['MetallAll']   = AtomType['Metall'] + AtomType['MetallTrans'] + AtomType['MetalLanAct']

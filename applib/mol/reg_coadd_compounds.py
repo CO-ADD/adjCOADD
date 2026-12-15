@@ -89,8 +89,13 @@ def standardize_coadd(djCmpd, MolStd=None, outdict={}, upload=False, overwrite=F
             if validStatus and updatedStatus and upload:
                 djCmpd.save()
                 outdict['Updated Compounds'] = outdict.get("Updated Compounds", 0) + 1
+                
+        elif djCmpd.std_status == 'Check':
+            outdict['toCheck'] = outdict.get("toCheck", 0) + 1
+        elif djCmpd.std_status == 'Mixture':
+            outdict['Mixture'] = outdict.get("Mixture", 0) + 1
         else:
-            outdict['Already Done'] = outdict.get("Already Done", 0) + 1
+            outdict['Unknown'] = outdict.get("Unknown", 0) + 1
 
 #------------------------------------------------------------------------------
 def checkissues_coadd(djCmpd, outdict={}, upload=False, overwrite=False):
