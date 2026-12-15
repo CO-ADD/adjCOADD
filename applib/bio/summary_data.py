@@ -321,12 +321,12 @@ def sum_compounds_inhibition(test=0,upload=False,overwrite=False, appuser='J.Zue
 # ----------------------------------------------------
 def apply_DR_Std(s):
 # ----------------------------------------------------
-    #print(f" {s['dr']} {s['dr_unit']} {s['full_mw']}")
     _unit = s['dr_unit'].split(COMPOUND_SEP)[0]
+    #print(f" [apply_DR_Std] {s['dr']} {s['dr_unit']} {s['full_mw']} - {_unit}")
     
     if s['full_mw'] > 0 and _unit in ['nM','uM','mM','ng/mL','ug/mL','mg/mL']:
         _prefix, _val, _ = split_DR(s['dr'])
-
+    
         _val_uM,_unit_uM =conv_Conc(_val,_unit,'uM',mw=s['full_mw'])
         s['dr_uM'] = format_DR(_prefix,_val_uM)
         s['dr_uM_unit'] = _unit_uM
@@ -345,6 +345,16 @@ def apply_DR_Std(s):
         s['dr_ug'] = format_DR(_prefix,_val_ug)
         s['dr_ug_unit'] = _unit_ug
         s['dr_unit_valid'] = True
+    # elif _unit in ['nM','uM','mM']:
+    #     _prefix, _val, _ = split_DR(s['dr'])
+    #     #_val_uM,_unit_uM =conv_Conc(_val,_unit,'uM')
+    #     s['dr_uM'] = _val
+    #     s['dr_uM_unit'] = _unit
+
+    #     _val_ug,_unit_ug =conv_Conc(_val,_unit,'ug/mL')
+    #     s['dr_ug'] = ''
+    #     s['dr_ug_unit'] = ''
+    #     s['dr_unit_valid'] = True
     else:
         s['dr_uM'] = ''
         s['dr_uM_unit'] = ''
@@ -379,10 +389,11 @@ def pivot_sum_dr(SumType,drType,dfDR,CmpBatchLst,StructureID,OutNumbers,
     
     # Add dr_std [uM] - dr_ug, dr_ug_unit, dr_uM, dr_uM_unit
     dfDR = dfDR.apply(apply_DR_Std,axis=1)
+    _unq_units = dfDR['dr_unit'].unique().tolist()
     dfDR = dfDR[dfDR['dr_unit_valid'] == True]
     
     if len(dfDR) == 0:
-        print(f" [pivot_sum_dr] No valid dr_ug_unit found - skipping")
+        #print(f" [pivot_sum_dr] No valid dr_ug_unit found {_unq_units} skipping")
         return(CmpDict,OutDict)  
     
     # Group By
@@ -521,10 +532,10 @@ def sum_single_cmpbatch_dr(CmpBatchLst,upload=False,overwrite=False, appuser='J.
         if qryMIC.exists():
             EmptyEntry = False
             dfDR = pd.DataFrame(qryMIC)
-
             dfDR.rename(columns={'testplate_id__assay_id__sum_assay_id':'sum_assay_id','mic':'dr','mic_unit': 'dr_unit',
                                 'testplate_id__result_type':'result_type','cmpbatch_id__full_mw':'full_mw'}, inplace=True)
-
+            
+            #print(f" [sum_single_cmpbatch_dr] {CmpBatchLst} - {len(qryMIC)} MIC entries found")
             _cmpdict, _outdict = pivot_sum_dr('CmpBatch','MIC',dfDR,CmpBatchLst,None,OutNumbers,
                                                 upload=upload,overwrite=overwrite,appuser=appuser )
             
@@ -551,6 +562,8 @@ def sum_single_cmpbatch_dr(CmpBatchLst,upload=False,overwrite=False, appuser='J.
             dfDR = pd.DataFrame(qryCC50)
             dfDR.rename(columns={'testplate_id__assay_id__sum_assay_id':'sum_assay_id','cc50':'dr','cc50_unit': 'dr_unit',
                                 'testplate_id__result_type':'result_type','cmpbatch_id__full_mw':'full_mw'}, inplace=True)
+            
+            #print(f" [sum_single_cmpbatch_dr] {CmpBatchLst} - {len(dfDR)} CC50 entries found")
             _cmpdict, _outdict = pivot_sum_dr('CmpBatch','CC50',dfDR,CmpBatchLst,None,OutNumbers,
                                                 upload=upload,overwrite=overwrite,appuser=appuser )
             
@@ -575,6 +588,8 @@ def sum_single_cmpbatch_dr(CmpBatchLst,upload=False,overwrite=False, appuser='J.
             dfDR.rename(columns={'testplate_id__assay_id__sum_assay_id':'sum_assay_id','hc10':'dr','hc50_unit': 'dr_unit',
                                  'tox_type':'act_type','tox_score':'act_score',
                                 'testplate_id__result_type':'result_type','cmpbatch_id__full_mw':'full_mw'}, inplace=True)
+            
+            # print(f" [sum_single_cmpbatch_dr] {CmpBatchLst} - {len(dfDR)} HC50 entries found")
             _cmpdict, _outdict = pivot_sum_dr('CmpBatch','HC50',dfDR,CmpBatchLst,None,OutNumbers,
                                                 upload=upload,overwrite=overwrite,appuser=appuser )
             
@@ -714,9 +729,9 @@ def sum_compounds_doseresponse(test=0,upload=False,overwrite=False, appuser='J.Z
         micCmp = AssayData_MIC.objects.all().values_list('cmpbatch_lst').distinct()
         cc50Cmp = AssayData_CC50.objects.all().values_list('cmpbatch_lst').distinct()
         hc50Cmp = AssayData_HC50.objects.all().values_list('cmpbatch_lst').distinct()
-        # micCmp = AssayData_MIC.objects.filter(mic_unit='pct').values_list('cmpbatch_lst').distinct()
-        # cc50Cmp = AssayData_CC50.objects.filter(cc50_unit='pct').values_list('cmpbatch_lst').distinct()
-        # hc50Cmp = AssayData_HC50.objects.filter(hc50_unit='pct').values_list('cmpbatch_lst').distinct()
+        # micCmp = AssayData_MIC.objects.filter(n_cmpbatches = 2).values_list('cmpbatch_lst').distinct()
+        # cc50Cmp = AssayData_CC50.objects.filter(n_cmpbatches = 2).values_list('cmpbatch_lst').distinct()
+        # hc50Cmp = AssayData_HC50.objects.filter(n_cmpbatches = 2).values_list('cmpbatch_lst').distinct()
 
 
     print(f" [Sum CmpBatch DR] MIC:{micCmp.count()} CC50:{cc50Cmp.count()} HC50:{hc50Cmp.count()} ")

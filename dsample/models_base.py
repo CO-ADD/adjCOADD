@@ -85,10 +85,11 @@ class CmpBatchList_Base(AuditModel):
             setattr(self,'cmpbatch_lst',_CmpLst)
         else:
            _CmpLst = getattr(self,'cmpbatch_lst')
+           
+        
         if _CmpLst: 
             setattr(self,'n_cmpbatches',len(_CmpLst))
-            if self.n_cmpbatches == 1:
-                self.cmpbatch_id = Compound_Batch.get(_CmpLst[0])
+            self.cmpbatch_id = Compound_Batch.get(_CmpLst[0])
         else:
             setattr(self,'n_cmpbatches',0)
             self.cmpbatch_id = None 
