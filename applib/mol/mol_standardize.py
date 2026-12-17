@@ -18,6 +18,10 @@ from rdkit.Chem import rdMolTransforms
 from rdkit.Chem import Descriptors
 
 from molvs import Standardizer
+
+from rdkit import RDLogger
+RDLogger.DisableLog("rdApp.*")
+
 #from molvs.metal import MetalDisconnector
 #from molvs.normalize import NORMALIZATIONS, MAX_RESTARTS, Normalizer
 #from molvs.tautomer import TAUTOMER_TRANSFORMS, TAUTOMER_SCORES, MAX_TAUTOMERS, TautomerCanonicalizer, TautomerEnumerator
@@ -28,7 +32,6 @@ from molvs import Standardizer
 
 import logging
 logger = logging.getLogger(__name__)
-
 
 # --------------------------------------------------------------------------------------------
 AtomType = {}
@@ -897,3 +900,16 @@ def get_Fragments_mol(m,StandardizeList,maxDuplicates=0,keepSaltFrag=False):
 
     return(MolDict, SaltDict, IonDict, SolventDict)
 
+#-----------------------------------------------------------------------------
+class MetalComplex(MolStandardizer):
+#-----------------------------------------------------------------------------
+    def __init__(self, return_salts = True,
+                 chemdb = None, paramdir: str = None, paramfile: str = "zChem_Salt.csv"
+                 ) -> None:
+        
+        super().__init__()    
+
+        self.return_salts = return_salts
+        self.param_file = paramfile
+        self.param_filedir = paramdir
+        self.chemdb = chemdb
