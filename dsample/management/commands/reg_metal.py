@@ -23,7 +23,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--01_std",action="store_true",default=False, help="Reg->Std_Smiles")
         # parser.add_argument("--02_chk",action="store_true",default=False, help="Check Reg/Std MW/MF")
-        # parser.add_argument("--03_upd",action="store_true",default=False, help="Update Std MW/MF")
+        parser.add_argument("--03_upd",action="store_true",default=False, help="Update Std_Smiles->Std_Smiles")
         parser.add_argument("--09_reg",action="store_true",default=False, help="Register Std_Smiles->StructureID")
         parser.add_argument("--upload",action="store_true",default=False, help="Upload Changes to Database")
         parser.add_argument("--overwrite",action="store_true",default=False, help="Overwrite Existing Records")
@@ -47,13 +47,22 @@ class Command(BaseCommand):
 
             qryCmpd = COADD_Compound.objects.filter(std_status='Metal').exclude(reg_smiles='')
             nCmpd = qryCmpd.count()
-            print(f" [RegMetal] 01Std [{nCmpd} not Validated SMILES] [Upload: {options['upload']} | Overwrite: {options['overwrite']}")
+            print(f" [RegMetal] 01Std [{nCmpd} not Validated Metal Complexes (std_status='Metal')] [Upload: {options['upload']} | Overwrite: {options['overwrite']}")
+            from_reg = True
             
-            # Declare MolStandardizer with Salt/Ion/Solvent definition from Database
+        # elif options["03_upd"]:    
+        #     qryCmpd = COADD_Compound.objects.filter(std_status='Changed').exlude(std_metal='').exclude(std_smiles='')
+        #     nCmpd = qryCmpd.count()
+        #     print(f" [RegMetal] 01Std [{nCmpd} not Validated Metal Complexes (std_status='Changed')] [Upload: {options['upload']} | Overwrite: {options['overwrite']}")
             
+        if nCmpd > 0:    
             OutNumbers = {'Processed':0,'Valid':0,'Invalid':0,'Check':0}            
             for djCmpd in tqdm(qryCmpd.iterator(), total=nCmpd, desc="Processing Compounds"):
-                _res= check_complex(djCmpd.reg_smiles)
+                if from_reg:
+                    _res= check_complex(djCmpd.reg_smiles)
+                else:        
+                    _res= check_complex(djCmpd.std_smiles)
+                    
                 OutNumbers['Processed'] += 1
                 if _res['status'] == 'VALID':
                     djCmpd.std_status = 'Valid'
