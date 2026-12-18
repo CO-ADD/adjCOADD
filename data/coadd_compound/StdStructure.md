@@ -18,6 +18,7 @@
         Isomers - Mixtures or Undefined Isomers         SMOL    to be Registered as Single and Mixture 
         Mixture - Mixture of different compounds        -       Needs Checking if Isomers/Salt/
         Invalid - Wrong Reg/Std_Smiles                  -
+        Name - Compound Name in reg_structure or compound_name
         Empty - No Information about structure          -
     std_issues
     std_structure_type  
