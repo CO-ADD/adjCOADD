@@ -43,8 +43,8 @@ class Command(BaseCommand):
             
             print(f" ------------------------------------------------------------------------")
             print(f" [Import_XYZ] {djCmpd} from {xyz_path}")
-            print(f" [Import_XYZ] Reg_Smi: {djCmpd.reg_smiles} ")
-            print(f" [Import_XYZ] Std_Smi: {djCmpd.std_smiles} ")
+            #print(f" [Import_XYZ] Reg_Smi: {djCmpd.reg_smiles} ")
+            #print(f" [Import_XYZ] Std_Smi: {djCmpd.std_smiles} ")
             #print(f" [Import_XYZ] Processing {djCmpd} from {xyz_path}")
             
             xyz_mol =xyz_to_mol(os.path.join(xyz_path, xyz_file))
@@ -66,18 +66,25 @@ class Command(BaseCommand):
                 
                 djCmpd.std_status = 'Valid'
                 
-                print(f" [Import_XYZ] Std: {djCmpd.std_smiles} ")
-                print(f" [Import_XYZ] Std: {djCmpd.std_mf} {djCmpd.std_mw} ")
+                # print(f" [Import_XYZ] Std: {djCmpd.std_smiles} ")
+                # print(f" [Import_XYZ] Std: {djCmpd.std_mf} {djCmpd.std_mw} ")
                 print(f" [Import_XYZ] Std: {djCmpd.std_structure_type}  ")
                 print(f" [Import_XYZ] Std: {djCmpd.std_metal} ")
                 print(f" [Import_XYZ] Std: {djCmpd.std_status} ")
-                print(f" [Import_XYZ] Std: {has_nonzero_z(xyz_mol)} ")
-                print(f" [Import_XYZ] Std: {has_3d_coords(xyz_mol)} ")
+                # print(f" [Import_XYZ] Std: {has_nonzero_z(xyz_mol)} ")
+                # print(f" [Import_XYZ] Std: {has_3d_coords(xyz_mol)} ")
                 
                 if upload:
                     djCmpd.save()
                     print(f" [Import_XYZ] Saved {djCmpd} to Database")
-                                
+            else:
+                djCmpd.std_status = 'Invalid'
+                print(f" [Import_XYZ] Std: {djCmpd.std_structure_type}  ")
+                print(f" [Import_XYZ] Std: {djCmpd.std_metal} ")
+                print(f" [Import_XYZ] Std: {djCmpd.std_status} ")
+        return(djCmpd.std_status)            
+
+                                    
     #-----------------------------------------------------------------------------------    
     def handle(self, *args, **options):
     #-----------------------------------------------------------------------------------    
@@ -100,7 +107,12 @@ class Command(BaseCommand):
 
 
             xyz_file = xyz_files[0]  # Just as an example, process the first file
+            OutNumbers = {'Processed':0,'Valid':0,'Uploaded':0}
             
             for xyz_file in xyz_files:
-                self._import_xyz(xyz_file, xyz_folder, upload=options['upload'], overwrite=options['overwrite'])
-                
+                OutNumbers['Processed'] += 1
+                _status = self._import_xyz(xyz_file, xyz_folder, upload=options['upload'], overwrite=options['overwrite'])
+                if _status == 'Valid':
+                    OutNumbers['Valid'] += 1
+                    
+            print(f" [Import_XYZ] : {OutNumbers}  ")
