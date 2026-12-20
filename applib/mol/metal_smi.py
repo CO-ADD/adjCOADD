@@ -77,7 +77,7 @@ SMALL_BITE = {"carboxylate", "nitrate", "carbamate"}
 
 
 # metalloids keep ordinary covalent bonds; only neutral lone-pair donors are dative
-METALLOIDS = {"Ge","Sn", "Sb", "Bi"}
+METALLOIDS = {"Ge"}
 
 
 def is_covalent(bond):
@@ -871,5 +871,4 @@ def check_complex(smiles, attach=True, chelate=True):
     res["smiles"] = out
     res["status"] = "INVALID" if fatal else "CHECK" if res["problems"] else "VALID"
     return res
-
 
