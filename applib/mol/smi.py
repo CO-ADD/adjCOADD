@@ -115,8 +115,8 @@ def list_moltype(mol,unique=True):
 def get_Structure_Type_Smiles(qSmi,qMF,sep=';'):
 #-----------------------------------------------------------------------------
     _valid = 0
-    retMolType = None
-    retMetal = None
+    retMolType = 'Unknown'
+    retMetal = ''
     IsMet = 0
     if qSmi:
         try:
