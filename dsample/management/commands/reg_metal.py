@@ -22,7 +22,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--01_std",action="store_true",default=False, help="Reg->Std_Smiles")
-        # parser.add_argument("--02_chk",action="store_true",default=False, help="Check Reg/Std MW/MF")
+        parser.add_argument("--02_chk",action="store_true",default=False, help="Check Reg/Std MW/MF")
         parser.add_argument("--03_upd",action="store_true",default=False, help="Update Std_Smiles->Std_Smiles")
         parser.add_argument("--09_reg",action="store_true",default=False, help="Register Std_Smiles->StructureID")
         parser.add_argument("--upload",action="store_true",default=False, help="Upload Changes to Database")
@@ -47,13 +47,19 @@ class Command(BaseCommand):
 
             qryCmpd = COADD_Compound.objects.filter(std_status='Metal').exclude(reg_smiles='')
             nCmpd = qryCmpd.count()
-            print(f" [RegMetal] 01Std [{nCmpd} not Validated Metal Complexes (std_status='Metal')] [Upload: {options['upload']} | Overwrite: {options['overwrite']}")
+            print(f" [RegMetal] 01Std [{nCmpd} not Validated Metal Complexes (std_status='Metal')] [RegSmiles: {from_reg} | Upload: {options['upload']} | Overwrite: {options['overwrite']}")
             from_reg = True
+            
+        elif options["02_chk"]:    
+            qryCmpd = COADD_Compound.objects.filter(std_status='Check',std_process='StdMetaal').exlude(std_metal='').exclude(std_smiles='')
+            nCmpd = qryCmpd.count()
+            from_reg = True
+            print(f" [RegMetal] 02Chk [{nCmpd} to Check (std_status='Check')] [RegSmiles: {from_reg} | Upload: {options['upload']} | Overwrite: {options['overwrite']}")
             
         # elif options["03_upd"]:    
         #     qryCmpd = COADD_Compound.objects.filter(std_status='Changed').exlude(std_metal='').exclude(std_smiles='')
         #     nCmpd = qryCmpd.count()
-        #     print(f" [RegMetal] 01Std [{nCmpd} not Validated Metal Complexes (std_status='Changed')] [Upload: {options['upload']} | Overwrite: {options['overwrite']}")
+        #     print(f" [RegMetal] 01Std [{nCmpd} not Validated Metal Complexes (std_status='Changed')] [RegSmiles: {from_reg} | Upload: {options['upload']} | Overwrite: {options['overwrite']}")
             
         if nCmpd > 0:    
             OutNumbers = {'Processed':0,'Valid':0,'Invalid':0,'Check':0}            
