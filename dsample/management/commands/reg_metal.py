@@ -43,6 +43,7 @@ class Command(BaseCommand):
         #----------------------------------------
         # reg_smiles -> std_smiles
         #----------------------------------------
+        nCmpd = 0
         if options["01_std"]:
 
             qryCmpd = COADD_Compound.objects.filter(std_status='Metal').exclude(reg_smiles='')
@@ -51,7 +52,7 @@ class Command(BaseCommand):
             from_reg = True
             
         elif options["02_chk"]:    
-            qryCmpd = COADD_Compound.objects.filter(std_status='Check',std_process='StdMetaal').exlude(std_metal='').exclude(std_smiles='')
+            qryCmpd = COADD_Compound.objects.filter(std_status='Check',std_process='StdMetal').exlude(std_metal='').exclude(std_smiles='')
             nCmpd = qryCmpd.count()
             from_reg = True
             print(f" [RegMetal] 02Chk [{nCmpd} to Check (std_status='Check')] [RegSmiles: {from_reg} | Upload: {options['upload']} | Overwrite: {options['overwrite']}")
