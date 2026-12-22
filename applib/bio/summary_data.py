@@ -5,8 +5,8 @@ from tqdm import tqdm
 
 from django.db.models import Q
 
-from dsummary.models import (Summary_CmpBatch,  Summary_CmpBatch_Doseresp,  Summary_CmpBatch_Inhib,
-                             Summary_Structure, Summary_Structure_Doseresp, Summary_Structure_Inhib,)
+from dsummary.models import (Summary_CmpBatch,  Summary_CmpBatch_DoseResponse,  Summary_CmpBatch_SingleConc,
+                             Summary_Structure, Summary_Structure_DoseResponse, Summary_Structure_SingleConc,)
 from dchem.models import Chem_Structure
 from dplate.models import TestWell
 from dscreen.models import AssayData_MIC, AssayData_CC50, AssayData_HC50, Screen_Run, Assay
@@ -68,18 +68,18 @@ def pivot_sum_sc(SumType,dfSC,CmpBatchLst,StructureID,OutNumbers,
         OutNumbers['Processed'] += 1
 
         if SumType == 'CmpBatch':
-            djSum = Summary_CmpBatch_Inhib.get(CmpBatchLst,SumAssayID,Exact=True,verbose=0)
+            djSum = Summary_CmpBatch_SingleConc.get(CmpBatchLst,SumAssayID,Exact=True,verbose=0)
             if djSum is None:
-                djSum = Summary_CmpBatch_Inhib()
+                djSum = Summary_CmpBatch_SingleConc()
                 djSum.set_cmpbatch_id(CmpBatchLst)
                 djSum.sum_assay_id = SumAssayID
                 NewEntry = True
                 OutNumbers['New'] += 1
         elif SumType == 'Structure':
             djStructure = Chem_Structure.get(StructureID)
-            djSum = Summary_Structure_Inhib.get(djStructure,SumAssayID,verbose=0)
+            djSum = Summary_Structure_SingleConc.get(djStructure,SumAssayID,verbose=0)
             if djSum is None:
-                djSum = Summary_Structure_Inhib()
+                djSum = Summary_Structure_SingleConc()
                 djSum.structure_id = Chem_Structure.get(StructureID)
                 djSum.sum_assay_id = SumAssayID
                 NewEntry = True
@@ -95,13 +95,14 @@ def pivot_sum_sc(SumType,dfSC,CmpBatchLst,StructureID,OutNumbers,
         # print(" ")
         # print(f"{djSum.n_assays} {djSum.n_actives} {djSum.act_types}")
 
-        djSum.inhibition_ave = row[('inhibition','mean')]
+        djSum.scval_type = 'Inhibition'
+        djSum.scval_ave = row[('inhibition','mean')]
         if np.isnan(row[('inhibition','std')]):
-            djSum.inhibition_std = 0
+            djSum.scval_std = 0
         else:
-            djSum.inhibition_std = row[('inhibition','std')]
-        djSum.inhibition_min = row[('inhibition','min')]
-        djSum.inhibition_max = row[('inhibition','max')]
+            djSum.scval_std = row[('inhibition','std')]
+        djSum.scval_min = row[('inhibition','min')]
+        djSum.scval_max = row[('inhibition','max')]
         djSum.mscore_ave = row[('mscore','mean')]
 
         # n_assayids and n_actives
@@ -265,7 +266,7 @@ def sum_single_structure_sc(StructureID,upload=False,overwrite=False, appuser='J
 
 
 # ======================================================================================
-def sum_compounds_inhibition(test=0,upload=False,overwrite=False, appuser='J.Zuegg'):
+def sum_compounds_singleconc(test=0,upload=False,overwrite=False, appuser='J.Zuegg'):
 #
 # Process all CmpBatch Lists with Inhibition Data and Summarize
 #

@@ -69,9 +69,6 @@ logger = logging.getLogger(__name__)
 #             models.Index(name="sprj_nsh_idx", fields=['n_sc_hits']),
 #             models.Index(name="sprj_nmh_idx", fields=['n_mic_hits']),
 #             models.Index(name="sprj_nth_idx", fields=['n_tox_hits']),
-#             # models.Index(name="scmpsc_ascr_idx", fields=['act_score_ave']),
-#             # models.Index(name="scmpsc_inhin_idx", fields=['inhibition_ave']),
-#             # models.Index(name="scmpsc_mscr_idx", fields=['mscore_ave']),
 #         ]
 
 #     #------------------------------------------------
@@ -168,16 +165,13 @@ class Summary_CmpBatch(CmpBatchList_Base):
             models.Index(name="scmp_scnact_idx", fields=['sc_n_actives']),
             models.Index(name="scmp_drassid_idx", fields=['dr_n_assayids']),
             models.Index(name="scmp_drnact_idx", fields=['dr_n_actives']),
-            # models.Index(name="scmpsc_ascr_idx", fields=['act_score_ave']),
-            # models.Index(name="scmpsc_inhin_idx", fields=['inhibition_ave']),
-            # models.Index(name="scmpsc_mscr_idx", fields=['mscore_ave']),
         ]
 
 
 #-------------------------------------------------------------------------------------------------
 
 #-------------------------------------------------------------------------------------------------
-class Summary_CmpBatch_Inhib(CmpBatchList_Base):
+class Summary_CmpBatch_SingleConc(CmpBatchList_Base):
     """
     List of Summary Activity for each CmpBatch
     """
@@ -193,12 +187,13 @@ class Summary_CmpBatch_Inhib(CmpBatchList_Base):
     n_actives = models.IntegerField(default=-1, blank=True, verbose_name = "#Actives")
     act_score = models.DecimalField(default=-1, max_digits=10, decimal_places=2, verbose_name = "Act Score")
 
-    inhibition_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Ave")
-    inhibition_std = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Std")
-    inhibition_min = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Min")
-    inhibition_max = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Max")
-    # inhibition_lst
-    # inhibition_range = models.CharField(max_length=50, blank=True, verbose_name = "Inhibition Range")
+    scval_type    = models.CharField(max_length=15, blank=False, verbose_name = "SC Type")
+    scval_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Ave")
+    scval_std = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Std")
+    scval_min = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Min")
+    scval_max = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Max")
+    # scval_lst
+    # scval_range = models.CharField(max_length=50, blank=True, verbose_name = "SC Range")
     mscore_ave = models.DecimalField(max_digits=9, decimal_places=3, verbose_name = "MScore Max")
 
     concs_lst = models.CharField(max_length=250, blank=True, verbose_name = "Concs")
@@ -219,7 +214,7 @@ class Summary_CmpBatch_Inhib(CmpBatchList_Base):
             models.Index(name="scmpsc_assid_idx", fields=['sum_assay_id']),
             models.Index(name="scmpsc_nact_idx", fields=['n_actives']),
             models.Index(name="scmpsc_ascr_idx", fields=['act_score']),
-            models.Index(name="scmpsc_inhin_idx", fields=['inhibition_ave']),
+            models.Index(name="scmpsc_inhin_idx", fields=['scval_ave']),
             models.Index(name="scmpsc_mscr_idx", fields=['mscore_ave']),
         ]
 
@@ -235,7 +230,7 @@ class Summary_CmpBatch_Inhib(CmpBatchList_Base):
                 retInstance = cls.objects.get(cmpbatch_lst__contains=CmpBatchLst, sum_assay_id=AssayID)
         except:
             if verbose:
-                logger.warning(f"[Summary CmpBatch Inhibition Not Found] {CmpBatchLst} {AssayID}")
+                logger.warning(f"[Summary CmpBatch SingleConc Not Found] {CmpBatchLst} {AssayID}")
             retInstance = None
         return(retInstance)
 
@@ -252,10 +247,10 @@ class Summary_CmpBatch_Inhib(CmpBatchList_Base):
     #------------------------------------------------
     # Sets the Act_Score
     def set_actscores(self,verbose=0):
-        self.act_score = ActScore_SC(self.inhibition_ave,ZScore=self.mscore_ave)
+        self.act_score = ActScore_SC(self.scval_ave,ZScore=self.mscore_ave)
 
 #-------------------------------------------------------------------------------------------------
-class Summary_CmpBatch_Doseresp(CmpBatchList_Base):
+class Summary_CmpBatch_DoseResponse(CmpBatchList_Base):
     """
     List of Summary Activity for each CmpBatch
     """
@@ -272,8 +267,7 @@ class Summary_CmpBatch_Doseresp(CmpBatchList_Base):
     act_score = models.DecimalField(default=-1, max_digits=10, decimal_places=2, verbose_name = "Act Score Ave")
     pscore = models.DecimalField(default=-1, max_digits=10, decimal_places=2, verbose_name = "pScore Ave")
 
-    inhibit_max_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Max Ave")
-    #inhibit_maxs  = models.CharField(max_length=1024, blank=False, verbose_name = "DRs")
+    scval_max_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Max Ave")
     drval_type    = models.CharField(max_length=15, blank=False, verbose_name = "DR Type")
     drval_max    = models.CharField(max_length=20, blank=False, verbose_name = "DR Max")
     drval_min    = models.CharField(max_length=20, blank=False, verbose_name = "DR Min")
@@ -338,10 +332,10 @@ class Summary_CmpBatch_Doseresp(CmpBatchList_Base):
     # Sets the Act_Score and pScores
     def set_actscores(self,verbose=0):
         if self.drval_type == 'HC50':
-            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.inhibit_max_ave,cutoff_inhib=10)
+            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.scval_max_ave,cutoff_inhib=10)
         else:
-            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.inhibit_max_ave)
-        self.pscore = pScore(self.drval_std_geomean,self.drval_std_unit,self.inhibit_max_ave,MW=self.cmpbatch_id.full_mw,gtShift=3,drMax2=40)
+            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.scval_max_ave)
+        self.pscore = pScore(self.drval_std_geomean,self.drval_std_unit,self.scval_max_ave,MW=self.cmpbatch_id.full_mw,gtShift=3,drMax2=40)
 
 #-------------------------------------------------------------------------------------------------
 class Summary_Structure(AuditModel):
@@ -379,9 +373,6 @@ class Summary_Structure(AuditModel):
             models.Index(name="sstr_scnact_idx", fields=['sc_n_actives']),
             models.Index(name="sstr_drassid_idx", fields=['dr_n_assayids']),
             models.Index(name="sstr_drnact_idx", fields=['dr_n_actives']),
-            # models.Index(name="scmpsc_ascr_idx", fields=['act_score_ave']),
-            # models.Index(name="scmpsc_inhin_idx", fields=['inhibition_ave']),
-            # models.Index(name="scmpsc_mscr_idx", fields=['mscore_ave']),
         ]
 
     #------------------------------------------------
@@ -393,12 +384,12 @@ class Summary_Structure(AuditModel):
             retInstance = cls.objects.get(structure_id=StructureID)
         except:
             if verbose:
-                logger.warning(f"[Summary Structure Inhibition Not Found] {StructureID} ")
+                logger.warning(f"[Summary Structure SingleConc Not Found] {StructureID} ")
             retInstance = None
         return(retInstance)
 
 #-------------------------------------------------------------------------------------------------
-class Summary_Structure_Inhib(AuditModel):
+class Summary_Structure_SingleConc(AuditModel):
     """
     List of Summary Activity for each Structure
     """
@@ -414,17 +405,18 @@ class Summary_Structure_Inhib(AuditModel):
     n_assays = models.SmallIntegerField(default=-1, blank=True, verbose_name = "#Assay")
 
     # Activity Summary
-    act_types = models.CharField(max_length=250, blank=True, verbose_name = "Active Tupes")
+    act_types = models.CharField(max_length=250, blank=True, verbose_name = "Active Types")
     # active_lst
     n_actives = models.SmallIntegerField(default=-1, blank=True, verbose_name = "#Actives")
     act_score = models.DecimalField(default=-1, max_digits=10, decimal_places=2, verbose_name = "Act Score")
 
-    inhibition_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Ave")
-    inhibition_std = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Std")
-    inhibition_min = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Min")
-    inhibition_max = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Max")
-    # inhibition_lst
-    # inhibition_range = models.CharField(max_length=50, blank=True, verbose_name = "Inhibition Range")
+    scval_type    = models.CharField(max_length=15, blank=False, verbose_name = "SC Type")
+    scval_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Ave")
+    scval_std = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Std")
+    scval_min = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Min")
+    scval_max = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Max")
+    # scval_lst
+    # scval_range = models.CharField(max_length=50, blank=True, verbose_name = "SC Range")
     mscore_ave = models.DecimalField(max_digits=9, decimal_places=3, verbose_name = "MScore Max")
 
     # conc_lst
@@ -449,7 +441,7 @@ class Summary_Structure_Inhib(AuditModel):
             models.Index(name="sstrsc_assid_idx", fields=['sum_assay_id']),
             models.Index(name="sstrsc_nact_idx", fields=['n_actives']),
             models.Index(name="sstrsc_ascr_idx", fields=['act_score']),
-            models.Index(name="sstrsc_inhin_idx", fields=['inhibition_ave']),
+            models.Index(name="sstrsc_inhin_idx", fields=['scval_ave']),
             models.Index(name="sstrsc_mscr_idx", fields=['mscore_ave']),
         ]
 
@@ -462,7 +454,7 @@ class Summary_Structure_Inhib(AuditModel):
             retInstance = cls.objects.get(structure_id=StructureID, sum_assay_id=AssayID)
         except:
             if verbose:
-                logger.warning(f"[Summary Structure Inhibition Not Found] {StructureID} {AssayID}")
+                logger.warning(f"[Summary Structure SingleConc Not Found] {StructureID} {AssayID}")
             retInstance = None
         return(retInstance)
 
@@ -475,11 +467,11 @@ class Summary_Structure_Inhib(AuditModel):
     #------------------------------------------------
     # Sets the Act_Score
     def set_actscores(self,verbose=0):
-        self.act_score = ActScore_SC(self.inhibition_ave,ZScore=self.mscore_ave)
+        self.act_score = ActScore_SC(self.scval_ave,ZScore=self.mscore_ave)
 
 
 #-------------------------------------------------------------------------------------------------
-class Summary_Structure_Doseresp(AuditModel):
+class Summary_Structure_DoseResponse(AuditModel):
     """
     List of Summary Activity for each Structure
     """
@@ -500,8 +492,7 @@ class Summary_Structure_Doseresp(AuditModel):
     act_score = models.DecimalField(default=-1, max_digits=10, decimal_places=2, verbose_name = "Act Score")
     pscore = models.DecimalField(default=-1, max_digits=10, decimal_places=2, verbose_name = "pScore")
 
-    inhibit_max_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "Inhibition Max Ave")
-    #inhibit_maxs  = models.CharField(max_length=1024, blank=False, verbose_name = "DRs")
+    scval_max_ave = models.DecimalField(default=-1, max_digits=9, decimal_places=3, verbose_name = "SC Max Ave")
     drval_type    = models.CharField(max_length=15, blank=False, verbose_name = "DR Type")
 
     drval_max    = models.CharField(max_length=20, blank=False, verbose_name = "DR Max")
@@ -558,7 +549,7 @@ class Summary_Structure_Doseresp(AuditModel):
     # Sets the Act_Score and pScores
     def set_actscores(self,verbose=0):
         if self.drval_type == 'HC50':
-            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.inhibit_max_ave,cutoff_inhib=10)
+            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.scval_max_ave,cutoff_inhib=10)
         else:
-            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.inhibit_max_ave)
-        self.pscore = pScore(self.drval_std_geomean,self.drval_std_unit,self.inhibit_max_ave,MW=self.structure_id.mw,gtShift=3,drMax2=40)
+            self.act_score = ActScore_DR(self.drval_median,self.drval_unit,DMax=self.scval_max_ave)
+        self.pscore = pScore(self.drval_std_geomean,self.drval_std_unit,self.scval_max_ave,MW=self.structure_id.mw,gtShift=3,drMax2=40)

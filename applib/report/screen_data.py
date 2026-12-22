@@ -6,8 +6,8 @@ import datetime
 
 from django.db.models import Q
 
-from dsummary.models import (Summary_CmpBatch,  Summary_CmpBatch_Doseresp,  Summary_CmpBatch_Inhib,
-                             Summary_Structure, Summary_Structure_Doseresp, Summary_Structure_Inhib,)
+from dsummary.models import (Summary_CmpBatch,  Summary_CmpBatch_DoseResponse,  Summary_CmpBatch_SingleConc,
+                             Summary_Structure, Summary_Structure_DoseResponse, Summary_Structure_SingleConc,)
 from dchem.models import Chem_Structure
 from dplate.models import TestWell, TestPlate, MasterWell
 from dcollab.models import Collab_Group
